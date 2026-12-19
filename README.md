@@ -1,6 +1,6 @@
 # miro-uefi-archive
 
-在 **Redmi K80 Pro（codename `miro`，SM8750 / 骁龙 8 至尊版）** 上，用 `fastboot boot` 从 RAM 启动 [oosexgang/xnu-uefi](https://github.com/oosexgang/xnu-uefi) v0.8.0（Darwin-OpenCore）的真实实验记录、补丁、探针工具与全部日志。
+在 **Redmi K80 Pro（codename `miro`，SM8750 / 骁龙 8 至尊版）** 上，用 `fastboot boot` 从 RAM 启动 [oosexgang/xnu-uefi](https://github.com/oosexgang/xnu-uefi) v0.8.0（Darwin-OpenCore）的真实实验记录、补丁、探针工具与日志。
 
 **不写任何分区。** 全程只有 `fastboot boot <img>`：UEFI 从 RAM 跑、内核从 RAM 跑、对内核文本的修改只发生在 RAM。重启即回 Android。
 
@@ -12,7 +12,7 @@
 - 做不到：`arm_vm_init`（`gVirtBase/gPhysBase` 仍为 0）、任何内核日志（无 console）、root 挂载（ramdisk 是占位）、用户态。
 - 根因判断：这个仓库面向 iPhone，`build.sh` 每次都明确打印 `no iPhone device tree (.../ios27/DeviceTree.bin): the loader is built with a placeholder identity, and Darwin will not start`。Darwin 需要真实的 identity + iOS 设备树 + 签名用户态，这三样在 miro 上都不存在。
 
-给出过的分阶段概率（当时的估计）：推到"内核自报卡点"约 70%、挂上 root 10–15%、到用户态 1–3%。实际走到第一步就停了，与估计一致。
+给出过的分阶段概率（当时的估计）：推到“内核自报卡点”约 70%、挂上 root 10–15%、到用户态 1–3%。实际走到第一步就停了，与估计一致。
 
 ## 硬件与环境
 
@@ -39,7 +39,7 @@
 | b10 | nop 掉 `common_start` 里的 SCTLR 自旋 | 无效，但确认了自旋点位置 |
 | b11/b12 | 改写 `common_start` 尾部 5 个字，把 `ret` 目标改成 `_arm_init` | **内核首次真正进入 C 代码**，`_arm_init` 栈帧出现真数据 |
 | b13–b14 | 面包屑探针 A/B、C/D | 四点全命中，执行链贯通到 `_arm_init` |
-| b15/b16 | 静态初始化表"盖章"探针 | 表第 1 项被调用、第 2 项没有 → 卡死在 `_kern_feature_override_apply` |
+| b15/b16 | 静态初始化表“盖章”探针 | 表第 1 项被调用、第 2 项没有 → 卡死在 `_kern_feature_override_apply` |
 
 ## 已排除的路线（别再走一遍）
 
@@ -56,17 +56,20 @@
 ## 仓库结构
 
 ```
-README.md                  本文件：结论、里程碑、失败清单
-patches/                   对 upstream v0.8.0 的改动文件（保持原路径，可覆盖回去）
-  README.md                每个补丁的位置/原指令/替换指令/目的
-  arch/arm64/boot/src/     othercore_start.c / othercore.c / adb.c
-  arch/arm64/boot/dts/miro 我们自己写的 miro 板级 dts
-  boot/opencore/           OcUsbLib.py（eUSB2）
-tools/py/                  反汇编与符号工具（capstone / Mach-O 解析）
-tools/ps1/                 上机脚本：round1.ps1 一键 boot+push+start+log
-boards/                    板级文本（LF！CRLF 会被静默丢弃）
-logs/                      真机日志：OpenDuet 日志、UEFI adb 会话、内存 peek 结果
-docs/                      进度报告、里程碑复盘、技术结论
+README.md                        本文件：结论、里程碑、失败清单
+NOTICE.md                        来源与许可（为何只发改动文件）
+docs/
+  findings.md                    所有实测结论：VA→PA、checkpoint 地图、栈坑位、boot_args
+  PROGRESS-20261219.md           b11–b16 的当日进度报告（原样）
+  code-not-included.md           未收录的大文件及其改动点（OcUsbLib.py、adb.c 等）
+patches/
+  README.md                      每个补丁的地址/原指令/替换指令/目的
+  arch/arm64/boot/src/othercore_start.c   5 处 RAM 补丁（已收录）
+  arch/arm64/boot/dts/miro/     我们写的 miro 板级 dts（soc.dtsi / board.dts / README）
+tools/
+  README.md                      用法
+tools/py/                        反汇编与符号工具（capstone / Mach-O 解析），路径走 XNUKERNEL
+boards/                          板级文本（LF！CRLF 会被静默丢弃）
 ```
 
 ## 复现要点
