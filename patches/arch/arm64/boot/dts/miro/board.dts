@@ -1,0 +1,53 @@
+/dts-v1/;
+
+// Xiaomi Redmi K80 Pro (miro). Started by tools/boards.py new from android.dts.
+// Every value here is to be checked against the device before it is relied on (Documentation/porting.md).
+/ {
+	name = "miro";                          // what the loader puts in /chosen/darwin-board
+	description = "Xiaomi Redmi K80 Pro (miro)";
+	soc = "sm8750";
+
+	// Nothing yet: a feature is listed once its driver has been seen to work on this board
+	// (Documentation/porting.md goes through them in the order to try).
+	features = <>;
+
+	// The panel: qcom,mdss_dsi_o11u_42_02_0a_dsc_cmd ("xiaomi o11u 42 02 0a cmd mode dsc dsi panel")
+	// "soft" until gcc-disp-ahb-cbcr, dispcc-mdss-gdscr and dispcc-mdss-ahb-cbcr are in soc.dtsi's clocks { }
+	// (they are offsets of Linux's sm8750 clock drivers, not in any device tree): then "dcs", the values below.
+	backlight {
+		type = "soft";
+		panel-mode = "command";
+		min = <15>;
+		max = <0x3fff>;
+		restore = <614>;
+		bytes = <2>;
+		byte-order = "msb-first";
+	};
+
+	// The loader's own framebuffer: what it printed at its start, "display 1440 x 3200 at fc800000".
+	// (The firmware leaves the splash there: splash_region/cont_splash_region 0xfc800000 + 0x2b00000.)
+	loader {
+		fb-base = <0xfc800000>;
+	};
+
+	// The keys on the PMICs, for the feature "buttons-pmic": SPMI slave << 8 | the high byte of the
+	// peripheral's registers.
+	buttons {
+		pon = <0x013>;
+		pon-name = "the PMK8550's power-on block";
+		volume-up = <0x18d>;
+		volume-up-name = "GPIO6 of the PM8550";
+	};
+
+	// The PMIC's real-time clock, read once at boot (rtc=0 leaves it alone): SPMI slave << 8 | the high byte
+	// of its RTC_RW block's registers.
+	rtc {
+		peripheral = <0x061>;
+		name = "the PMK8550's RTC";
+	};
+
+	// The microphones' codec, for the feature "mic-wcd938x": its reset pin is from the tree.
+	mic {
+		codec-reset = <101>;
+	};
+};
